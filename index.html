@@ -9,19 +9,18 @@
   <title>Headsy</title>
   <style>
     /*
-      Design notes
-      - Glasses use an additive display: black = no light, so the road stays visible.
-        No glass/blur materials; the only "surface" is light itself.
-      - System font (SF Pro Rounded on Apple devices), tabular numerals so digits don't shift.
-      - Hierarchy from weight + size + leading: one huge number, quiet secondary labels.
-      - Motion: short, calm, no overshoot; removed entirely with Reduce Motion.
+      BMW-style HUD
+      - Small readout, low in the view (glasses screen already sits below/right of center).
+      - Nothing solid: no panels or fills. Black = no light on the glasses, so the road shows through.
+      - Digits slightly dimmed (not full white) so they read as projected light, not a sticker.
+      - Status text only appears when something is wrong.
     */
     :root {
-      --label: #ffffff;
-      --secondary: rgba(235, 235, 245, 0.6);   /* Apple secondary label (dark) */
-      --tertiary: rgba(235, 235, 245, 0.3);
-      --green: #30d158;                        /* Apple system green (dark) */
-      --amber: #ffd60a;                        /* Apple system yellow (dark) */
+      --digit: rgba(255, 255, 255, 0.86);
+      --secondary: rgba(235, 235, 245, 0.55);
+      --tertiary: rgba(235, 235, 245, 0.28);
+      --green: #30d158;
+      --amber: #ffd60a;
       --gray: #8e8e93;
       --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
     }
@@ -30,119 +29,96 @@
       margin: 0;
       height: 100%;
       background: #000;
-      color: var(--label);
+      color: var(--digit);
       font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       overflow: hidden;
     }
-    main {
-      height: 100%;
-      display: grid;
-      grid-template-rows: 1fr auto 1fr;
-      justify-items: center;
-      align-items: center;
-      padding: 6vmin;
-    }
+    main { position: relative; height: 100%; }
 
-    /* Top: GPS status pill */
-    .status {
-      align-self: start;
+    /* The HUD cluster: bottom-center, small */
+    .hud {
+      position: absolute;
+      left: 4vmin;            /* hug the left edge of the screen = closest to the middle of your view */
+      bottom: 7vmin;
+      display: grid;
+      justify-items: center;
+      gap: 0.6vmin;
+      background: none;
+      border: 0;
+      padding: 2vmin 4vmin;
+      color: inherit;
+      font: inherit;
+      cursor: default;
+      border-radius: 4vmin;
+      transition: transform 100ms ease-out;
+    }
+    .hud:active { transform: scale(0.97); }
+    .hud:focus-visible { outline: 1.5px solid var(--tertiary); outline-offset: 0; }
+
+    #speed {
+      font-size: clamp(3rem, 20vmin, 9rem);
+      font-weight: 500;                         /* lighter strokes = less "solid" */
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      color: var(--digit);
+      transition: opacity 200ms var(--ease);
+    }
+    #unit { display: none !important; }   /* US-only for now: no unit label */
+    .unit-unused {
+      font-size: clamp(0.7rem, 4vmin, 1.4rem);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--secondary);
+    }
+    .stale #speed { opacity: 1; }   /* problem = plain "--", no warnings */
+    .hud { transition: opacity 200ms var(--ease), transform 100ms ease-out; }
+
+    /* Status: a tiny line above the number, hidden while GPS is fine */
+    .status { display: none !important; }
+    .status-unused {
       display: inline-flex;
       align-items: center;
-      gap: 1.6vmin;
-      font-size: clamp(0.8rem, 4.2vmin, 1.4rem);
+      gap: 1.4vmin;
+      min-height: 1.2em;
+      font-size: clamp(0.7rem, 3.6vmin, 1.1rem);
       font-weight: 500;
-      letter-spacing: 0.01em;
       color: var(--secondary);
-      transition: color 200ms var(--ease);
+      transition: opacity 200ms var(--ease);
     }
+    .status[data-state="live"] { opacity: 0; }
     .dot {
-      width: 1.8vmin; height: 1.8vmin;
-      min-width: 7px; min-height: 7px;
+      width: 1.5vmin; height: 1.5vmin; min-width: 6px; min-height: 6px;
       border-radius: 50%;
       background: var(--gray);
-      transition: background-color 200ms var(--ease);
     }
     .status[data-state="live"] .dot { background: var(--green); }
     .status[data-state="weak"] .dot { background: var(--amber); }
     .status[data-state="searching"] .dot { animation: breathe 1.6s var(--ease) infinite; }
 
-    /* Middle: the speed */
-    .readout { display: grid; justify-items: center; }
-    #speed {
-      font-size: clamp(6rem, 44vmin, 22rem);
-      font-weight: 600;
-      line-height: 1.0;
-      letter-spacing: -0.04em;                  /* large type gets negative tracking */
-      font-variant-numeric: tabular-nums;        /* digits keep their width */
-      font-feature-settings: "tnum" 1;
-      transition: opacity 200ms var(--ease);
-    }
-    #unit {
-      margin-top: 1vmin;
-      font-size: clamp(0.9rem, 6vmin, 2rem);
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--secondary);
-    }
-    .stale #speed { opacity: 0.3; }
-
-    /* Bottom: quiet unit switch */
-    .controls { align-self: end; display: grid; justify-items: center; gap: 2vmin; }
-    .brand {
-      font-size: clamp(0.7rem, 3.4vmin, 1rem);
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      color: var(--tertiary);
-    }
-    button {
-      font: inherit;
-      font-size: clamp(0.8rem, 4.2vmin, 1.3rem);
-      font-weight: 500;
-      color: var(--secondary);
-      background: transparent;
-      border: 1.5px solid var(--tertiary);
-      border-radius: 999px;
-      padding: 1.6vmin 4.4vmin;
-      min-height: 44px;                          /* Apple minimum touch target */
-      cursor: pointer;
-      transition: transform 100ms ease-out, color 150ms var(--ease), border-color 150ms var(--ease);
-    }
-    button:active { transform: scale(0.97); }    /* feedback on press, not release */
-    button:focus-visible {
-      outline: none;
-      color: var(--label);
-      border-color: var(--label);
-    }
-
     @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
     @media (prefers-contrast: more) {
-      :root { --secondary: rgba(235, 235, 245, 0.85); --tertiary: rgba(235, 235, 245, 0.6); }
+      :root { --digit: #fff; --secondary: rgba(235, 235, 245, 0.85); }
     }
   </style>
 </head>
 <body>
   <main id="app" class="stale">
-    <div class="status" id="status" data-state="searching" role="status" aria-live="polite">
-      <span class="dot" aria-hidden="true"></span>
-      <span id="statusText">Finding GPS</span>
-    </div>
-
-    <div class="readout">
-      <div id="speed" aria-label="Current speed">--</div>
-      <div id="unit">mph</div>
-    </div>
-
-    <div class="controls">
-      <button id="unitToggle" type="button">Use km/h</button>
-      <div class="brand">Headsy</div>
-    </div>
+    <button class="hud" id="unitToggle" type="button" aria-label="Current speed in miles per hour" tabindex="-1">
+      <span class="status" id="status" data-state="searching" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="statusText">Finding GPS</span>
+      </span>
+      <span id="speed">--</span>
+      <span id="unit">mph</span>
+    </button>
   </main>
 
   <script>
@@ -160,7 +136,6 @@
     const toggleEl = document.getElementById('unitToggle');
 
     let useKmh = false;
-    try { useKmh = localStorage.getItem('speedhud-unit') === 'kmh'; } catch (e) {}
 
     let lastFix = null;
     let smoothedMps = null;
@@ -173,7 +148,6 @@
 
     function render() {
       unitEl.textContent = useKmh ? 'km/h' : 'mph';
-      toggleEl.textContent = useKmh ? 'Use mph' : 'Use km/h';
       if (smoothedMps === null) { speedEl.textContent = '--'; return; }
       let mph = smoothedMps * 2.236936;
       if (mph < STOPPED_BELOW_MPH) mph = 0;
@@ -220,20 +194,24 @@
       };
       const [state, text] = messages[error.code] || ['off', 'Location error'];
       setStatus(state, text);
+      if (error.code !== 3) showDashes();
+    }
+
+    function showDashes() {
+      smoothedMps = null;
+      lastFix = null;
+      appEl.classList.add('stale');
+      render();
     }
 
     setInterval(() => {
       if (lastUpdate && Date.now() - lastUpdate > STALE_AFTER_MS) {
-        appEl.classList.add('stale');
+        showDashes();
         setStatus('off', 'No GPS');
       }
     }, 1000);
 
-    toggleEl.addEventListener('click', () => {
-      useKmh = !useKmh;
-      try { localStorage.setItem('speedhud-unit', useKmh ? 'kmh' : 'mph'); } catch (e) {}
-      render();
-    });
+    // mph only for now (US launch). No tap-to-switch.
 
     async function keepAwake() {
       try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
