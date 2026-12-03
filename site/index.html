@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headsy. Your speed, in your line of sight.</title>
+  <meta name="description" content="A single, quiet speed readout for Meta Ray-Ban Display glasses. Nothing to install. Nothing collected.">
+  <meta property="og:title" content="Headsy">
+  <meta property="og:description" content="Your speed, in your line of sight.">
+  <meta name="theme-color" content="#f4f3ef">
+  <style>
+    :root {
+      --paper: #f4f3ef;
+      --ink: #141414;
+      --ink-2: #5c5c58;
+      --ink-3: #8f8e89;
+      --rule: #dcdad3;
+      --night: #0b0b0c;
+      --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+      --pad: clamp(20px, 4vw, 48px);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    img { display: block; max-width: 100%; }
+    .num { font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    header.top {
+      position: fixed; inset: 0 0 auto 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 56px; padding: 0 var(--pad);
+      color: #fff; mix-blend-mode: difference;
+    }
+    .wordmark { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none; }
+    .top nav { display: flex; gap: 32px; font-size: 14px; font-weight: 400; }
+    .top nav a { text-decoration: none; opacity: 0.85; }
+    .top nav a:hover { opacity: 1; }
+
+    /* Hero: full-bleed photograph with the readout composited in */
+    .hero { position: relative; height: 100svh; min-height: 620px; overflow: hidden; background: #6f7378; }
+    .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+    .hero::after { content: ""; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.38) 100%); }
+    .hud {
+      position: absolute; z-index: 2; left: 57%; top: 63%;
+      font-size: clamp(34px, 4.4vw, 64px); font-weight: 500; letter-spacing: -0.02em;
+      color: rgba(255,255,255,0.92);
+      text-shadow: 0 0 22px rgba(255,255,255,0.45), 0 0 2px rgba(255,255,255,0.8);
+    }
+    .hero-copy {
+      position: absolute; z-index: 2; left: var(--pad); right: var(--pad); bottom: clamp(28px, 6vh, 64px);
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; color: #fff;
+    }
+    .hero h1 {
+      margin: 0; font-weight: 300; letter-spacing: -0.035em; line-height: 1.0;
+      font-size: clamp(44px, 7.2vw, 112px); max-width: 11ch;
+    }
+    .hero-side { max-width: 320px; font-size: 16px; line-height: 1.45; color: rgba(255,255,255,0.88); }
+    .hero-side p { margin: 0 0 20px; }
+
+    /* Buttons: rectangular, quiet */
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px;
+      font-size: 15px; font-weight: 500; text-decoration: none; letter-spacing: -0.005em;
+      transition: background 200ms var(--ease), color 200ms var(--ease), transform 100ms ease-out;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn .arr { transition: transform 200ms var(--ease); }
+    .btn:hover .arr { transform: translateX(3px); }
+    .btn-light { background: #fff; color: var(--ink); }
+    .btn-light:hover { background: #ecebe6; }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-dark:hover { background: #2b2b2b; }
+
+    /* Editorial blocks */
+    .block { padding: clamp(88px, 12vw, 168px) var(--pad); }
+    .split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(32px, 6vw, 96px); align-items: end; }
+    .label { font-size: 13px; letter-spacing: 0.02em; color: var(--ink-3); margin: 0 0 20px; }
+    h2 {
+      margin: 0; font-weight: 300; letter-spacing: -0.03em; line-height: 1.04;
+      font-size: clamp(36px, 5vw, 72px);
+    }
+    .lead { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; color: var(--ink-2); margin: 0; max-width: 36em; }
+
+    /* Specs row */
+    .specs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); margin-top: clamp(56px, 8vw, 112px); }
+    .spec { padding: 28px 24px 0 0; }
+    .spec + .spec { padding-left: 24px; border-left: 1px solid var(--rule); }
+    .spec .v { font-size: clamp(30px, 3.4vw, 48px); font-weight: 300; letter-spacing: -0.03em; line-height: 1; }
+    .spec .k { margin-top: 12px; font-size: 14px; color: var(--ink-2); max-width: 22ch; }
+
+    /* Display states: the actual screen, shown honestly */
+    .states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: clamp(48px, 7vw, 96px); }
+    .state { background: #000; aspect-ratio: 1 / 1; position: relative; }
+    .state .n {
+      position: absolute; left: 9%; bottom: 10%;
+      font-size: clamp(36px, 5vw, 72px); font-weight: 500; letter-spacing: -0.02em;
+    }
+    .state figcaption {
+      position: absolute; left: 9%; top: 9%; right: 9%;
+      color: rgba(255,255,255,0.5); font-size: 13px; letter-spacing: 0.01em;
+    }
+    .states-note { margin-top: 16px; font-size: 13px; color: var(--ink-3); }
+
+    /* Night: full-bleed photo */
+    .night { position: relative; min-height: 92svh; overflow: hidden; background: var(--night); color: #fff; display: flex; align-items: flex-end; }
+    .night img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.75; }
+    .night::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.1), rgba(0,0,0,0.65)); }
+    .night .hud { left: 55%; top: 60%; color: rgba(255,255,255,0.5); text-shadow: 0 0 14px rgba(255,255,255,0.2); }
+    .night .inner { position: relative; z-index: 2; width: 100%; padding: 0 var(--pad) clamp(40px, 8vh, 88px); }
+    .night h2 { color: #fff; max-width: 12ch; }
+    .night .lead { color: rgba(255,255,255,0.72); margin-top: 20px; max-width: 30em; }
+
+    /* Steps */
+    ol.steps { list-style: none; margin: clamp(48px, 7vw, 88px) 0 0; padding: 0; border-top: 1px solid var(--rule); counter-reset: s; }
+    ol.steps li { counter-increment: s; display: grid; grid-template-columns: 80px 1fr 1.2fr; gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+    ol.steps li::before { content: "0" counter(s); font-size: 14px; color: var(--ink-3); }
+    ol.steps h3 { margin: 0; font-size: 20px; font-weight: 400; letter-spacing: -0.015em; }
+    ol.steps p { margin: 0; color: var(--ink-2); }
+    ol.steps code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; color: var(--ink); }
+    .cta-row { margin-top: 40px; }
+
+    /* Safety */
+    .safety { background: #ebe9e3; }
+    .safety ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+    .safety li { padding: 18px 0; border-top: 1px solid var(--rule); color: var(--ink-2); }
+    .safety li:last-child { border-bottom: 1px solid var(--rule); }
+    .safety li strong { color: var(--ink); font-weight: 500; }
+
+    /* Footer */
+    footer { padding: 48px var(--pad) 40px; font-size: 13px; color: var(--ink-3); display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    footer .wm { font-size: 17px; font-weight: 500; color: var(--ink); margin-bottom: 8px; }
+    footer p { margin: 0 0 8px; max-width: 60ch; }
+
+    /* Reveal */
+    .rv { opacity: 0; transform: translateY(18px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
+    .rv.in { opacity: 1; transform: none; }
+
+    @media (max-width: 860px) {
+      .top nav { display: none; }
+      .hero-copy { flex-direction: column; align-items: flex-start; }
+      .split { grid-template-columns: 1fr; align-items: start; }
+      .specs { grid-template-columns: 1fr 1fr; }
+      .spec:nth-child(3) { padding-left: 0; border-left: 0; }
+      .spec { padding-bottom: 28px; }
+      .states { grid-template-columns: 1fr; }
+      ol.steps li { grid-template-columns: 48px 1fr; }
+      ol.steps li p { grid-column: 2; }
+      footer { grid-template-columns: 1fr; }
+      .hud { left: 58%; top: 56%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .rv { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top">
+    <a class="wordmark" href="#">Headsy</a>
+    <nav aria-label="Primary">
+      <a href="#display">Display</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#setup">Set up</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" aria-label="Headsy">
+      <img src="https://images.unsplash.com/photo-1524077410193-2f667f9ab09a?w=2400&q=80&auto=format&fit=crop"
+           alt="An empty road stretching ahead under an overcast sky" fetchpriority="high">
+      <div class="hud num" id="heroSpeed" aria-hidden="true">47</div>
+      <div class="hero-copy">
+        <h1>Your speed, in your line of sight.</h1>
+        <div class="hero-side">
+          <p>A single, quiet number in your Meta Ray-Ban Display glasses. Nothing else.</p>
+          <a class="btn btn-light" href="#setup">Set up Headsy <span class="arr">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Statement + specs -->
+    <section class="block" id="display">
+      <div class="split">
+        <div class="rv">
+          <p class="label">The display</p>
+          <h2>Designed to be glanced at, then forgotten.</h2>
+        </div>
+        <p class="lead rv">Inspired by the head-up displays in modern cars, Headsy shows one thing: how fast you're going. It sits low in your view, drawn in soft light, with no panels, alerts or menus between you and the road.</p>
+      </div>
+
+      <div class="specs rv">
+        <div class="spec"><div class="v">1</div><div class="k">Number on screen. Nothing else, ever.</div></div>
+        <div class="spec"><div class="v">~1 s</div><div class="k">Between updates, from your phone's GPS.</div></div>
+        <div class="spec"><div class="v">0</div><div class="k">Apps to install. It runs on the glasses.</div></div>
+        <div class="spec"><div class="v">0</div><div class="k">Bytes of location data that leave your phone.</div></div>
+      </div>
+
+      <div class="states rv">
+        <figure class="state" style="margin:0">
+          <figcaption>Daytime</figcaption>
+          <div class="n num" style="color:rgba(255,255,255,0.88)">47</div>
+        </figure>
+        <figure class="state" style="margin:0">
+          <figcaption>After sunset</figcaption>
+          <div class="n num" style="color:rgba(255,255,255,0.48)">47</div>
+        </figure>
+        <figure class="state" style="margin:0">
+          <figcaption>No reliable signal</figcaption>
+          <div class="n num" style="color:rgba(255,255,255,0.88)">--</div>
+        </figure>
+      </div>
+      <p class="states-note">The actual display, at true proportions. Black is transparent in the lens, so the road shows through everywhere else.</p>
+    </section>
+
+    <!-- Night -->
+    <section class="night" aria-label="After sunset">
+      <img src="https://images.unsplash.com/photo-1519376108558-7b6471e87264?w=2400&q=80&auto=format&fit=crop"
+           alt="A dark road through a forest at night" loading="lazy">
+      <div class="hud num" aria-hidden="true">47</div>
+      <div class="inner">
+        <p class="label rv" style="color:rgba(255,255,255,0.55)">After sunset</p>
+        <h2 class="rv">Softer when the light fades.</h2>
+        <p class="lead rv">Headsy knows when the sun sets where you are, and dims itself so it never glares in the dark.</p>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section class="block" id="privacy">
+      <div class="split">
+        <div class="rv">
+          <p class="label">Privacy</p>
+          <h2>Your location stays with you.</h2>
+        </div>
+        <p class="lead rv">Headsy reads your location only to work out your speed, on your own device. Nothing is sent, stored or sold. There are no accounts, no ads and no tracking. Close it, and it's gone.</p>
+      </div>
+    </section>
+
+    <!-- Setup -->
+    <section class="block" id="setup" style="padding-top:0">
+      <div class="split">
+        <div class="rv">
+          <p class="label">Set up</p>
+          <h2>Two minutes. Free during early access.</h2>
+        </div>
+        <p class="lead rv">You need Meta Ray-Ban Display glasses and the Meta AI app on your phone.</p>
+      </div>
+      <ol class="steps rv">
+        <li><h3>Turn on Developer Mode</h3><p>In the Meta AI app, open Settings, then App Info, and tap the version number five times.</p></li>
+        <li><h3>Add Headsy</h3><p>Open App Settings, Apps, Web Apps, Connect Web App, and enter <code>alihannnnn12.github.io/headsy</code></p></li>
+        <li><h3>Open it on your glasses</h3><p>Choose Headsy from the app grid and allow location when asked.</p></li>
+        <li><h3>Keep your phone nearby</h3><p>With location on. That's where your speed comes from.</p></li>
+      </ol>
+    </section>
+
+    <!-- Safety -->
+    <section class="block safety" id="safety">
+      <div class="split" style="align-items:start">
+        <div class="rv">
+          <p class="label">Safety</p>
+          <h2>Eyes on the road. Always.</h2>
+        </div>
+        <ul class="rv">
+          <li><strong>Follow the law where you drive.</strong> Some states, including Illinois, prohibit using smart glasses while driving.</li>
+          <li><strong>Your speedometer is the official reading.</strong> GPS can lag by about a second and drops out in tunnels.</li>
+          <li><strong>Set up before you move.</strong> Never adjust your glasses or phone while driving.</li>
+          <li><strong>Your glasses may switch the display off</strong> at driving speeds. Headsy can't override that.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <div class="wm">Headsy</div>
+      <p>© 2026 Headsy. Early access.</p>
+    </div>
+    <div>
+      <p>Headsy is an independent app and is not made, endorsed or supported by Meta Platforms, Inc. or Ray-Ban. Meta and Ray-Ban are trademarks of their respective owners.</p>
+      <p>Photography from Unsplash.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var els = document.querySelectorAll('.rv');
+      if (reduce || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); }
+      else {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+        }, { threshold: 0.12 });
+        els.forEach(function (e) { io.observe(e); });
+      }
+      var el = document.getElementById('heroSpeed');
+      if (!el || reduce) return;
+      var v = 47, t = 52;
+      setInterval(function () {
+        if (v === t) t = 42 + Math.round(Math.random() * 18);
+        v += v < t ? 1 : -1;
+        el.textContent = v;
+      }, 1200);
+    })();
+  </script>
+</body>
+</html>
