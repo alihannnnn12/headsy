@@ -100,15 +100,18 @@
     .spec .k { margin-top: 12px; font-size: 14px; color: var(--ink-2); max-width: 22ch; }
 
     /* Display states: the actual screen, shown honestly */
-    .states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: clamp(48px, 7vw, 96px); }
-    .state { background: #000; aspect-ratio: 1 / 1; position: relative; }
+    .states { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; margin-top: clamp(48px, 7vw, 96px); }
+    .state { margin: 0; background: #111; aspect-ratio: 4 / 3; position: relative; overflow: hidden; }
+    .state img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .state::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.25) 100%); }
+    .state .n, .state figcaption { z-index: 1; }
     .state .n {
-      position: absolute; left: 9%; bottom: 10%;
+      position: absolute; left: 54%; top: 64%; text-shadow: 0 0 18px rgba(255,255,255,0.35);
       font-size: clamp(36px, 5vw, 72px); font-weight: 500; letter-spacing: -0.02em;
     }
     .state figcaption {
       position: absolute; left: 9%; top: 9%; right: 9%;
-      color: rgba(255,255,255,0.5); font-size: 13px; letter-spacing: 0.01em;
+      color: rgba(255,255,255,0.85); font-size: 14px; letter-spacing: 0.01em;
     }
     .states-note { margin-top: 16px; font-size: 13px; color: var(--ink-3); }
 
@@ -130,6 +133,11 @@
     ol.steps code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; color: var(--ink); }
     .cta-row { margin-top: 40px; }
 
+    /* Pricing */
+    .price .amt { font-size: clamp(64px, 9vw, 128px); font-weight: 300; letter-spacing: -0.045em; line-height: 1; margin-bottom: 20px; }
+    .price .cur { font-size: 0.45em; vertical-align: 0.9em; margin-right: 4px; letter-spacing: 0; }
+    .price .per { font-size: 17px; letter-spacing: 0; color: var(--ink-2); margin-left: 12px; font-weight: 400; }
+
     /* Safety */
     .safety { background: #ebe9e3; }
     .safety ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
@@ -147,6 +155,7 @@
     .rv.in { opacity: 1; transform: none; }
 
     @media (max-width: 860px) {
+      .states { grid-template-columns: 1fr; }
       .top nav { display: none; }
       .hero-copy { flex-direction: column; align-items: flex-start; }
       .split { grid-template-columns: 1fr; align-items: start; }
@@ -172,6 +181,7 @@
     <nav aria-label="Primary">
       <a href="#display">Display</a>
       <a href="#privacy">Privacy</a>
+      <a href="#pricing">Pricing</a>
       <a href="#setup">Set up</a>
     </nav>
   </header>
@@ -209,20 +219,18 @@
       </div>
 
       <div class="states rv">
-        <figure class="state" style="margin:0">
+        <figure class="state">
+          <img src="https://images.unsplash.com/photo-1530127676576-acdb8fbb5690?w=1400&q=80&auto=format&fit=crop" alt="A straight road on a bright day" loading="lazy">
           <figcaption>Daytime</figcaption>
-          <div class="n num" style="color:rgba(255,255,255,0.88)">47</div>
+          <div class="n num" style="color:rgba(255,255,255,0.92)">47</div>
         </figure>
-        <figure class="state" style="margin:0">
+        <figure class="state">
+          <img src="https://images.unsplash.com/photo-1697372028668-9a16fd16f00f?w=1400&q=80&auto=format&fit=crop" alt="A dark road at night with a single light ahead" loading="lazy">
           <figcaption>After sunset</figcaption>
-          <div class="n num" style="color:rgba(255,255,255,0.48)">47</div>
-        </figure>
-        <figure class="state" style="margin:0">
-          <figcaption>No reliable signal</figcaption>
-          <div class="n num" style="color:rgba(255,255,255,0.88)">--</div>
+          <div class="n num" style="color:rgba(255,255,255,0.5)">47</div>
         </figure>
       </div>
-      <p class="states-note">The actual display, at true proportions. Black is transparent in the lens, so the road shows through everywhere else.</p>
+      <p class="states-note">Illustrations of the view through the lens. After sunset, Headsy lowers its brightness automatically.</p>
     </section>
 
     <!-- Night -->
@@ -248,12 +256,26 @@
       </div>
     </section>
 
+    <!-- Pricing -->
+    <section class="block" id="pricing" style="padding-top:0">
+      <div class="split">
+        <div class="rv">
+          <p class="label">Pricing</p>
+          <h2>One plan. One number.</h2>
+        </div>
+        <div class="rv price">
+          <div class="amt"><span class="cur">$</span>2.99<span class="per">per month</span></div>
+          <p class="lead">Everything Headsy does, on your Meta Ray-Ban Display glasses.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- Setup -->
     <section class="block" id="setup" style="padding-top:0">
       <div class="split">
         <div class="rv">
           <p class="label">Set up</p>
-          <h2>Two minutes. Free during early access.</h2>
+          <h2>Set up in two minutes.</h2>
         </div>
         <p class="lead rv">You need Meta Ray-Ban Display glasses and the Meta AI app on your phone.</p>
       </div>
@@ -285,7 +307,7 @@
   <footer>
     <div>
       <div class="wm">Headsy</div>
-      <p>© 2026 Headsy. Early access.</p>
+      <p>© 2026 Headsy.</p>
     </div>
     <div>
       <p>Headsy is an independent app and is not made, endorsed or supported by Meta Platforms, Inc. or Ray-Ban. Meta and Ray-Ban are trademarks of their respective owners.</p>
