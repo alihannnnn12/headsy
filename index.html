@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=2,shrink-to-fit=no">
   <meta name="application-name" content="Headsy">
+  <meta name="description" content="Headsy shows your current speed as one quiet number, low in your view. GPS only, mph, nothing collected.">
+  <meta name="mrbd-web-app-capable" content="yes">
   <meta name="description" content="Shows your current driving speed from GPS.">
   <meta name="theme-color" content="#000000">
   <title>Headsy</title>
@@ -104,6 +106,9 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
+    /* Night: dimmer digits so they don't glare in the dark */
+    main.night { --digit: rgba(255, 255, 255, 0.5); }
+    #speed { transition: opacity 200ms var(--ease), color 2s var(--ease); }
     @media (prefers-contrast: more) {
       :root { --digit: #fff; --secondary: rgba(235, 235, 245, 0.85); }
     }
@@ -177,6 +182,8 @@
         if (seconds > 0.5) mps = distanceMeters(lastFix, fix) / seconds;
       }
       lastFix = fix;
+      if (!lastLatLon) { lastLatLon = { lat: fix.lat, lon: fix.lon }; updateNight(); }
+      else lastLatLon = { lat: fix.lat, lon: fix.lon };
       if (mps === null) { setStatus('searching', 'Getting speed'); return; }
 
       smoothedMps = (smoothedMps === null) ? mps : SMOOTHING * smoothedMps + (1 - SMOOTHING) * mps;
@@ -203,6 +210,37 @@
       appEl.classList.add('stale');
       render();
     }
+
+
+    // ---- Night dimming: dim after sunset, based on where you are ----
+    function sunTimes(lat, lon, date) {
+      // NOAA-style approximation; returns {rise, set} as Date, or null in polar day/night
+      const rad = Math.PI / 180;
+      const day = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / 864e5);
+      const g = 2 * Math.PI / 365 * (day - 1);
+      const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g)
+                 + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+      const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g)
+                 - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+      const cosH = (Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl))) - Math.tan(lat * rad) * Math.tan(decl);
+      if (cosH < -1 || cosH > 1) return null;
+      const ha = Math.acos(cosH) / rad;
+      const base = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+      const riseMin = 720 - 4 * (lon + ha) - eqt;
+      const setMin = 720 - 4 * (lon - ha) - eqt;
+      return { rise: new Date(base + riseMin * 6e4), set: new Date(base + setMin * 6e4) };
+    }
+    let lastLatLon = null;
+    function updateNight() {
+      const now = new Date();
+      let night;
+      const t = lastLatLon && sunTimes(lastLatLon.lat, lastLatLon.lon, now);
+      if (t) night = now < t.rise || now > t.set;
+      else { const h = now.getHours(); night = h >= 19 || h < 7; }  // fallback before the first GPS fix
+      appEl.classList.toggle('night', night);
+    }
+    updateNight();
+    setInterval(updateNight, 60000);
 
     setInterval(() => {
       if (lastUpdate && Date.now() - lastUpdate > STALE_AFTER_MS) {
