@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=2,shrink-to-fit=no">
-  <meta name="application-name" content="Speed HUD">
+  <meta name="application-name" content="Headsy">
   <meta name="description" content="Shows your current driving speed from GPS.">
   <meta name="theme-color" content="#000000">
-  <title>Speed HUD</title>
+  <title>Headsy</title>
   <style>
     /*
       Design notes
@@ -90,7 +90,13 @@
     .stale #speed { opacity: 0.3; }
 
     /* Bottom: quiet unit switch */
-    .controls { align-self: end; }
+    .controls { align-self: end; display: grid; justify-items: center; gap: 2vmin; }
+    .brand {
+      font-size: clamp(0.7rem, 3.4vmin, 1rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--tertiary);
+    }
     button {
       font: inherit;
       font-size: clamp(0.8rem, 4.2vmin, 1.3rem);
@@ -135,6 +141,7 @@
 
     <div class="controls">
       <button id="unitToggle" type="button">Use km/h</button>
+      <div class="brand">Headsy</div>
     </div>
   </main>
 
