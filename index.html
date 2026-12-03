@@ -5,94 +5,175 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=2,shrink-to-fit=no">
   <meta name="application-name" content="Speed HUD">
   <meta name="description" content="Shows your current driving speed from GPS.">
+  <meta name="theme-color" content="#000000">
   <title>Speed HUD</title>
   <style>
-    /* Black = no light on the glasses' additive display, so only the numbers show */
+    /*
+      Design notes
+      - Glasses use an additive display: black = no light, so the road stays visible.
+        No glass/blur materials; the only "surface" is light itself.
+      - System font (SF Pro Rounded on Apple devices), tabular numerals so digits don't shift.
+      - Hierarchy from weight + size + leading: one huge number, quiet secondary labels.
+      - Motion: short, calm, no overshoot; removed entirely with Reduce Motion.
+    */
+    :root {
+      --label: #ffffff;
+      --secondary: rgba(235, 235, 245, 0.6);   /* Apple secondary label (dark) */
+      --tertiary: rgba(235, 235, 245, 0.3);
+      --green: #30d158;                        /* Apple system green (dark) */
+      --amber: #ffd60a;                        /* Apple system yellow (dark) */
+      --gray: #8e8e93;
+      --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    * { box-sizing: border-box; }
     html, body {
       margin: 0;
       height: 100%;
       background: #000;
-      color: #fff;
-      font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+      color: var(--label);
+      font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
     }
     main {
       height: 100%;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-rows: 1fr auto 1fr;
+      justify-items: center;
       align-items: center;
-      justify-content: center;
-      gap: 2vmin;
-      text-align: center;
+      padding: 6vmin;
     }
+
+    /* Top: GPS status pill */
+    .status {
+      align-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 1.6vmin;
+      font-size: clamp(0.8rem, 4.2vmin, 1.4rem);
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: var(--secondary);
+      transition: color 200ms var(--ease);
+    }
+    .dot {
+      width: 1.8vmin; height: 1.8vmin;
+      min-width: 7px; min-height: 7px;
+      border-radius: 50%;
+      background: var(--gray);
+      transition: background-color 200ms var(--ease);
+    }
+    .status[data-state="live"] .dot { background: var(--green); }
+    .status[data-state="weak"] .dot { background: var(--amber); }
+    .status[data-state="searching"] .dot { animation: breathe 1.6s var(--ease) infinite; }
+
+    /* Middle: the speed */
+    .readout { display: grid; justify-items: center; }
     #speed {
-      font-size: 42vmin;
-      font-weight: 700;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      color: #7CFF9B;
+      font-size: clamp(6rem, 44vmin, 22rem);
+      font-weight: 600;
+      line-height: 1.0;
+      letter-spacing: -0.04em;                  /* large type gets negative tracking */
+      font-variant-numeric: tabular-nums;        /* digits keep their width */
+      font-feature-settings: "tnum" 1;
+      transition: opacity 200ms var(--ease);
     }
     #unit {
-      font-size: 8vmin;
-      color: #cfcfcf;
+      margin-top: 1vmin;
+      font-size: clamp(0.9rem, 6vmin, 2rem);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--secondary);
     }
-    #status {
-      font-size: 5vmin;
-      color: #9a9a9a;
-      min-height: 6vmin;
-      padding: 0 6vmin;
-    }
+    .stale #speed { opacity: 0.3; }
+
+    /* Bottom: quiet unit switch */
+    .controls { align-self: end; }
     button {
-      margin-top: 2vmin;
-      font-size: 5vmin;
-      padding: 1.5vmin 4vmin;
-      background: #1a1a1a;
-      color: #fff;
-      border: 2px solid #555;
-      border-radius: 3vmin;
+      font: inherit;
+      font-size: clamp(0.8rem, 4.2vmin, 1.3rem);
+      font-weight: 500;
+      color: var(--secondary);
+      background: transparent;
+      border: 1.5px solid var(--tertiary);
+      border-radius: 999px;
+      padding: 1.6vmin 4.4vmin;
+      min-height: 44px;                          /* Apple minimum touch target */
+      cursor: pointer;
+      transition: transform 100ms ease-out, color 150ms var(--ease), border-color 150ms var(--ease);
     }
-    button:focus { outline: 3px solid #7CFF9B; outline-offset: 2px; }
-    .stale #speed { color: #666; }
+    button:active { transform: scale(0.97); }    /* feedback on press, not release */
+    button:focus-visible {
+      outline: none;
+      color: var(--label);
+      border-color: var(--label);
+    }
+
+    @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+    @media (prefers-contrast: more) {
+      :root { --secondary: rgba(235, 235, 245, 0.85); --tertiary: rgba(235, 235, 245, 0.6); }
+    }
   </style>
 </head>
 <body>
-  <main id="app">
-    <div id="speed" aria-live="polite">--</div>
-    <div id="unit">mph</div>
-    <div id="status">Starting GPS…</div>
-    <button id="unitToggle" type="button">Switch to km/h</button>
+  <main id="app" class="stale">
+    <div class="status" id="status" data-state="searching" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="statusText">Finding GPS</span>
+    </div>
+
+    <div class="readout">
+      <div id="speed" aria-label="Current speed">--</div>
+      <div id="unit">mph</div>
+    </div>
+
+    <div class="controls">
+      <button id="unitToggle" type="button">Use km/h</button>
+    </div>
   </main>
 
   <script>
     // ---- Settings ----
     const STOPPED_BELOW_MPH = 2;   // GPS jitters when parked; treat tiny speeds as 0
-    const STALE_AFTER_MS = 5000;   // no fix for this long -> show "No GPS"
+    const STALE_AFTER_MS = 5000;   // no fix for this long -> "No GPS"
     const MAX_ACCURACY_M = 50;     // ignore very poor fixes
-    const SMOOTHING = 0.5;         // 0 = no smoothing, closer to 1 = smoother but slower
+    const SMOOTHING = 0.5;         // 0 = raw, closer to 1 = smoother but slower
 
+    const appEl = document.getElementById('app');
     const speedEl = document.getElementById('speed');
     const unitEl = document.getElementById('unit');
     const statusEl = document.getElementById('status');
-    const appEl = document.getElementById('app');
+    const statusTextEl = document.getElementById('statusText');
     const toggleEl = document.getElementById('unitToggle');
 
     let useKmh = false;
     try { useKmh = localStorage.getItem('speedhud-unit') === 'kmh'; } catch (e) {}
 
-    let lastFix = null;        // {lat, lon, time}
-    let smoothedMps = null;    // meters per second
+    let lastFix = null;
+    let smoothedMps = null;
     let lastUpdate = 0;
+
+    function setStatus(state, text) {
+      statusEl.dataset.state = state;
+      statusTextEl.textContent = text;
+    }
 
     function render() {
       unitEl.textContent = useKmh ? 'km/h' : 'mph';
-      toggleEl.textContent = useKmh ? 'Switch to mph' : 'Switch to km/h';
+      toggleEl.textContent = useKmh ? 'Use mph' : 'Use km/h';
       if (smoothedMps === null) { speedEl.textContent = '--'; return; }
       let mph = smoothedMps * 2.236936;
       if (mph < STOPPED_BELOW_MPH) mph = 0;
-      const shown = useKmh ? mph * 1.609344 : mph;
-      speedEl.textContent = Math.round(shown);
+      const shown = Math.round(useKmh ? mph * 1.609344 : mph);
+      if (speedEl.textContent !== String(shown)) speedEl.textContent = shown;
     }
 
-    // Distance between two GPS points in meters (haversine)
     function distanceMeters(a, b) {
       const R = 6371000, toRad = d => d * Math.PI / 180;
       const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
@@ -104,41 +185,40 @@
     function onPosition(position) {
       const c = position.coords;
       if (c.accuracy && c.accuracy > MAX_ACCURACY_M) {
-        statusEl.textContent = 'Weak GPS signal…';
+        setStatus('weak', 'Weak GPS');
         return;
       }
       const fix = { lat: c.latitude, lon: c.longitude, time: position.timestamp };
 
-      // Prefer the speed the phone reports; otherwise work it out from the last two fixes
       let mps = (typeof c.speed === 'number' && c.speed >= 0) ? c.speed : null;
       if (mps === null && lastFix) {
         const seconds = (fix.time - lastFix.time) / 1000;
         if (seconds > 0.5) mps = distanceMeters(lastFix, fix) / seconds;
       }
       lastFix = fix;
-      if (mps === null) { statusEl.textContent = 'Getting speed…'; return; }
+      if (mps === null) { setStatus('searching', 'Getting speed'); return; }
 
       smoothedMps = (smoothedMps === null) ? mps : SMOOTHING * smoothedMps + (1 - SMOOTHING) * mps;
       lastUpdate = Date.now();
       appEl.classList.remove('stale');
-      statusEl.textContent = '';
+      setStatus('live', 'GPS');
       render();
     }
 
     function onError(error) {
       const messages = {
-        1: 'Location permission denied. Allow location for this app.',
-        2: 'Location unavailable. Is your phone nearby with location on?',
-        3: 'Still looking for GPS…'
+        1: ['off', 'Location access is off'],
+        2: ['off', 'Location unavailable'],
+        3: ['searching', 'Finding GPS']
       };
-      statusEl.textContent = messages[error.code] || 'Location error.';
+      const [state, text] = messages[error.code] || ['off', 'Location error'];
+      setStatus(state, text);
     }
 
-    // Show "No GPS" when updates stop (tunnels, garages)
     setInterval(() => {
       if (lastUpdate && Date.now() - lastUpdate > STALE_AFTER_MS) {
         appEl.classList.add('stale');
-        statusEl.textContent = 'No GPS';
+        setStatus('off', 'No GPS');
       }
     }, 1000);
 
@@ -148,7 +228,6 @@
       render();
     });
 
-    // Try to keep the screen on (works on phones that support it; harmless elsewhere)
     async function keepAwake() {
       try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
     }
@@ -157,9 +236,8 @@
     });
 
     if (!navigator.geolocation) {
-      statusEl.textContent = 'Location is not supported here.';
+      setStatus('off', 'Location not supported');
     } else {
-      statusEl.textContent = 'Finding GPS…';
       navigator.geolocation.watchPosition(onPosition, onError, { enableHighAccuracy: true });
       keepAwake();
     }
