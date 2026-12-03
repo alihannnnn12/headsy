@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=2,shrink-to-fit=no">
+  <meta name="application-name" content="Speed HUD">
+  <meta name="description" content="Shows your current driving speed from GPS.">
+  <title>Speed HUD</title>
+  <style>
+    /* Black = no light on the glasses' additive display, so only the numbers show */
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    }
+    main {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2vmin;
+      text-align: center;
+    }
+    #speed {
+      font-size: 42vmin;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #7CFF9B;
+    }
+    #unit {
+      font-size: 8vmin;
+      color: #cfcfcf;
+    }
+    #status {
+      font-size: 5vmin;
+      color: #9a9a9a;
+      min-height: 6vmin;
+      padding: 0 6vmin;
+    }
+    button {
+      margin-top: 2vmin;
+      font-size: 5vmin;
+      padding: 1.5vmin 4vmin;
+      background: #1a1a1a;
+      color: #fff;
+      border: 2px solid #555;
+      border-radius: 3vmin;
+    }
+    button:focus { outline: 3px solid #7CFF9B; outline-offset: 2px; }
+    .stale #speed { color: #666; }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <div id="speed" aria-live="polite">--</div>
+    <div id="unit">mph</div>
+    <div id="status">Starting GPS…</div>
+    <button id="unitToggle" type="button">Switch to km/h</button>
+  </main>
+
+  <script>
+    // ---- Settings ----
+    const STOPPED_BELOW_MPH = 2;   // GPS jitters when parked; treat tiny speeds as 0
+    const STALE_AFTER_MS = 5000;   // no fix for this long -> show "No GPS"
+    const MAX_ACCURACY_M = 50;     // ignore very poor fixes
+    const SMOOTHING = 0.5;         // 0 = no smoothing, closer to 1 = smoother but slower
+
+    const speedEl = document.getElementById('speed');
+    const unitEl = document.getElementById('unit');
+    const statusEl = document.getElementById('status');
+    const appEl = document.getElementById('app');
+    const toggleEl = document.getElementById('unitToggle');
+
+    let useKmh = false;
+    try { useKmh = localStorage.getItem('speedhud-unit') === 'kmh'; } catch (e) {}
+
+    let lastFix = null;        // {lat, lon, time}
+    let smoothedMps = null;    // meters per second
+    let lastUpdate = 0;
+
+    function render() {
+      unitEl.textContent = useKmh ? 'km/h' : 'mph';
+      toggleEl.textContent = useKmh ? 'Switch to mph' : 'Switch to km/h';
+      if (smoothedMps === null) { speedEl.textContent = '--'; return; }
+      let mph = smoothedMps * 2.236936;
+      if (mph < STOPPED_BELOW_MPH) mph = 0;
+      const shown = useKmh ? mph * 1.609344 : mph;
+      speedEl.textContent = Math.round(shown);
+    }
+
+    // Distance between two GPS points in meters (haversine)
+    function distanceMeters(a, b) {
+      const R = 6371000, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
+      const h = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    function onPosition(position) {
+      const c = position.coords;
+      if (c.accuracy && c.accuracy > MAX_ACCURACY_M) {
+        statusEl.textContent = 'Weak GPS signal…';
+        return;
+      }
+      const fix = { lat: c.latitude, lon: c.longitude, time: position.timestamp };
+
+      // Prefer the speed the phone reports; otherwise work it out from the last two fixes
+      let mps = (typeof c.speed === 'number' && c.speed >= 0) ? c.speed : null;
+      if (mps === null && lastFix) {
+        const seconds = (fix.time - lastFix.time) / 1000;
+        if (seconds > 0.5) mps = distanceMeters(lastFix, fix) / seconds;
+      }
+      lastFix = fix;
+      if (mps === null) { statusEl.textContent = 'Getting speed…'; return; }
+
+      smoothedMps = (smoothedMps === null) ? mps : SMOOTHING * smoothedMps + (1 - SMOOTHING) * mps;
+      lastUpdate = Date.now();
+      appEl.classList.remove('stale');
+      statusEl.textContent = '';
+      render();
+    }
+
+    function onError(error) {
+      const messages = {
+        1: 'Location permission denied. Allow location for this app.',
+        2: 'Location unavailable. Is your phone nearby with location on?',
+        3: 'Still looking for GPS…'
+      };
+      statusEl.textContent = messages[error.code] || 'Location error.';
+    }
+
+    // Show "No GPS" when updates stop (tunnels, garages)
+    setInterval(() => {
+      if (lastUpdate && Date.now() - lastUpdate > STALE_AFTER_MS) {
+        appEl.classList.add('stale');
+        statusEl.textContent = 'No GPS';
+      }
+    }, 1000);
+
+    toggleEl.addEventListener('click', () => {
+      useKmh = !useKmh;
+      try { localStorage.setItem('speedhud-unit', useKmh ? 'kmh' : 'mph'); } catch (e) {}
+      render();
+    });
+
+    // Try to keep the screen on (works on phones that support it; harmless elsewhere)
+    async function keepAwake() {
+      try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') keepAwake();
+    });
+
+    if (!navigator.geolocation) {
+      statusEl.textContent = 'Location is not supported here.';
+    } else {
+      statusEl.textContent = 'Finding GPS…';
+      navigator.geolocation.watchPosition(onPosition, onError, { enableHighAccuracy: true });
+      keepAwake();
+    }
+    render();
+  </script>
+</body>
+</html>
